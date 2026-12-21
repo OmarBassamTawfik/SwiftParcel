@@ -1,0 +1,34 @@
+CREATE TABLE senders (
+    sender_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    first_name VARCHAR(255) NOT NULL,
+    last_name VARCHAR(255) NOT NULL,
+    phone_number VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE receivers (
+    receiver_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    first_name VARCHAR(255) NOT NULL,
+    last_name VARCHAR(255) NOT NULL,
+    phone_number VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE shipments (
+    order_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    sender_id INT NOT NULL,
+    receiver_id INT NOT NULL,
+    city VARCHAR(255) NOT NULL,
+    price NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
+    items_count INT NOT NULL CHECK (items_count >= 1),
+    status VARCHAR(255) DEFAULT 'created' NOT NULL CHECK (status IN ('created', 'picked_up', 'in_transit', 'delivered', 'returned')),
+    created_at TIMESTAMPTZ DEFAULT now() NOT NULL,
+    FOREIGN KEY (sender_id) REFERENCES senders(sender_id),
+    FOREIGN KEY (receiver_id) REFERENCES receivers(receiver_id)
+);
+
+CREATE TABLE history (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    order_id INT NOT NULL,
+    status VARCHAR(255) NOT NULL CHECK (status IN ('created', 'picked_up', 'in_transit', 'delivered', 'returned')),
+    changed_at TIMESTAMPTZ DEFAULT now() NOT NULL,
+    FOREIGN KEY (order_id) REFERENCES shipments(order_id)
+);
