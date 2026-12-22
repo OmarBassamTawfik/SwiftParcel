@@ -2,8 +2,14 @@ import os
 import psycopg
 
 def get_connection():
-    return psycopg.connect(os.environ["DATABASE_URL"])
-
+    url = os.environ.get("DATABASE_URL")
+    if url is None:
+        raise RuntimeError("DATABASE_URL is not set")
+    try:
+        return psycopg.connect(url)
+    except psycopg.OperationalError as e:
+        raise RuntimeError(f"Cannot reach the database: {e}") from e
+    
 def create_sender(conn, first_name, last_name, phone_number):
     cur = conn.execute(
         """
@@ -30,8 +36,8 @@ def create_receiver(conn, first_name, last_name, phone_number):
 
 def create_shipment(sender, receiver, city, price, items_count):
     with get_connection() as conn:
-        sender_id = create_sender(conn, sender[0], sender[1], sender[2])
-        receiver_id = create_receiver(conn, receiver[0], receiver[1], receiver[2])
+        sender_id = create_sender(conn, *sender)
+        receiver_id = create_receiver(conn, *receiver)
         cur = conn.execute(
         """
         INSERT INTO shipments (sender_id, receiver_id, city, price, items_count)
@@ -48,8 +54,4 @@ def create_shipment(sender, receiver, city, price, items_count):
         """,
         (order_id, )
         )
-    return order_id    
-
-if __name__ == "__main__":
-    with get_connection() as conn:
-        print(create_shipment(('Anas', 'Bassam', '0105060105420'), ('Nourhan', 'Nouh', '01020416660'), 'Haram', 500, -5))
+    return order_id
