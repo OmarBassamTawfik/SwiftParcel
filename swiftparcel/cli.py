@@ -1,8 +1,9 @@
 import argparse
-from swiftparcel.db import create_shipment
+from swiftparcel.db import create_shipment, update_status
 from decimal import Decimal, InvalidOperation
 import sys
 import psycopg
+from swiftparcel.status import ALLOWED_TRANSITIONS
 
 def positive_price(value):
     try:
@@ -39,6 +40,10 @@ def main():
     create.add_argument("--price", type=positive_price, required=True)
     create.add_argument("--items", type=positive_int, required=True)
 
+    update = subparsers.add_parser("update-status", help="Update shipment's status")
+    update.add_argument("--order-id", type=int, required=True)
+    update.add_argument("--status", required=True, choices=list(ALLOWED_TRANSITIONS))
+    
     args = parser.parse_args()
     if args.command == "create":
         sender = (args.sender_first, args.sender_last, args.sender_phone)
@@ -49,6 +54,13 @@ def main():
             print(f"Error: could not save shipment: {e}", file=sys.stderr)
             sys.exit(1)
         print(f"Created shipment {order_id}")
+    elif args.command == "update-status":
+        try:
+            update_status(args.order_id, args.status)
+        except (psycopg.Error, RuntimeError, ValueError) as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(1)
+        print(f"Shipment {args.order_id} is now {args.status}")
 
 if __name__ == "__main__":
     main()
