@@ -87,3 +87,29 @@ def update_status(order_id, new_status):
         (order_id, new_status)
         )
         
+def list_shipments(status=None, city=None):
+    query = """
+            SELECT s.order_id,
+            se.first_name || ' ' || se.last_name AS sender,
+            r.first_name || ' ' || r.last_name AS receiver,
+            s.city, s.price, s.items_count, s.status
+            FROM shipments s
+            JOIN senders se ON se.sender_id = s.sender_id
+            JOIN receivers r ON r.receiver_id = s.receiver_id
+            """
+    conditions = []
+    params = []
+    if status is not None:
+        conditions.append("s.status = %s")
+        params.append(status)
+    if city is not None:
+        conditions.append("s.city = %s")
+        params.append(city)
+    if conditions:
+        query += " WHERE " + " AND ".join(conditions)
+    query += " ORDER BY s.created_at DESC, s.order_id DESC"
+    
+    with get_connection() as conn:
+        cur = conn.execute(query, params)
+        return cur.fetchall()
+    
